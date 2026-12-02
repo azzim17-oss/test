@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sistem Inden Ubat</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--tx:#1c2321;--mu:#5f6b66;--bd:#d5dbd7;--ac:#0f7b5f;--ac2:#e3f3ee;--wa:#b45309;--er:#b42318;--wb:#fdf0dc;--eb:#fde7e5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121614;--card:#1b211e;--tx:#e8eeea;--mu:#9aa8a1;--bd:#35403a;--ac:#3cc9a0;--ac2:#18332b;--wa:#f5b45c;--er:#ff8a80;--wb:#3a2c14;--eb:#3d1f1c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121614;--card:#1b211e;--tx:#e8eeea;--mu:#9aa8a1;--bd:#35403a;--ac:#3cc9a0;--ac2:#18332b;--wa:#f5b45c;--er:#ff8a80;--wb:#3a2c14;--eb:#3d1f1c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:17px;margin:0}h1 small{display:block;font-weight:400;color:var(--mu);font-size:12px}
+.role{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.role button{border:0;background:none;color:var(--tx);padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+.role button.on{background:var(--ac);color:#fff}
+main{max-width:900px;margin:0 auto;padding:16px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+h2{font-size:18px;margin:0}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+.btn.g{background:none;color:var(--tx);border:1px solid var(--bd)}.btn.r{background:var(--er)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer}
+.row b{display:block}.row span{color:var(--mu);font-size:13px}
+.tag{font-size:12px;padding:3px 9px;border-radius:20px;background:var(--ac2);color:var(--ac);white-space:nowrap}
+.tag.w{background:var(--wb);color:var(--wa)}.tag.e{background:var(--eb);color:var(--er)}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{border:1px solid var(--bd);padding:5px;text-align:left;font-size:13px;vertical-align:middle}
+th{background:var(--ac2)}td input{padding:5px}td.n{width:40px;text-align:center}
+.sec{border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:10px}
+.sec h3{margin:0 0 4px;font-size:14px}
+.sig{color:var(--mu);font-size:13px}
+.empty{text-align:center;color:var(--mu);padding:30px}
+.pt{display:none;text-align:center}
+@media (max-width:560px){.g2,.g3{grid-template-columns:1fr}}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card,.sec{border-color:#000}.pt{display:block}input,select{border:0;background:none;color:#000;padding:0}th{background:#eee}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistem Inden Ubat<small>Klinik Desa → Klinik Kesihatan · Tatacara Pengurusan Stor 143</small></h1>
+  <div class="role"><button id="rkd">Klinik Desa</button><button id="rkk">Klinik Kesihatan</button></div>
+</header>
+<main id="app"></main>
+<script>
+const KEY='inden-ubat-v1';
+let S={role:'kd',view:'list',id:null,data:[],rows:5};
+try{const r=localStorage.getItem(KEY);if(r)S.data=JSON.parse(r)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S.data))}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const fd=d=>d?d.split('-').reverse().join('/'):'';
+const ST={baru:['Menunggu kelulusan','w'],lulus:['Diluluskan – menunggu stor','w'],tolak:['Tidak diluluskan','e'],keluar:['Stok dikeluarkan – sedia diterima','w'],selesai:['Selesai diterima','']};
+const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
+
+function setRole(r){S.role=r;S.view='list';render()}
+$('#rkd').onclick=()=>setRole('kd');$('#rkk').onclick=()=>setRole('kk');
+
+function render(){
+  $('#rkd').className=S.role==='kd'?'on':'';$('#rkk').className=S.role==='kk'?'on':'';
+  const a=$('#app');
+  if(S.view==='new')a.innerHTML=newForm();
+  else if(S.view==='detail')a.innerHTML=detail(S.data.find(x=>x.id===S.id));
+  else a.innerHTML=list();
+}
+
+function list(){
+  const items=[...S.data].reverse();
+  const todo=S.role==='kk'?items.filter(x=>x.status==='baru'||x.status==='lulus').length:items.filter(x=>x.status==='keluar').length;
+  return `<div class="bar"><h2>${S.role==='kd'?'Permohonan Klinik Desa':'Permohonan Diterima'}</h2>
+  ${S.role==='kd'?'<button class="btn" onclick="S.view=\'new\';S.rows=5;render()">+ Permohonan baharu</button>':''}</div>
+  ${todo?`<p class="sig">${todo} permohonan perlu tindakan anda.</p>`:''}
+  ${items.length?items.map(x=>`<div class="card row" onclick="S.id='${x.id}';S.view='detail';render()">
+   <div><b>${esc(x.no)}</b><span>${esc(x.klinik)} · ${fd(x.tarikh)} · ${x.items.length} jenis ubat</span></div>
+   <span class="tag ${ST[x.status][1]}">${ST[x.status][0]}</span></div>`).join(''):'<div class="card empty">Belum ada permohonan.</div>'}`;
+}
+
+function newForm(){
+  let r='';for(let i=0;i<S.rows;i++)r+=`<tr><td class="n">${i+1}</td><td><input class="nm" placeholder="Nama ubat / kekuatan / bentuk"></td><td style="width:110px"><input class="q" type="number" min="0" placeholder="Kuantiti"></td></tr>`;
+  return `<div class="bar"><h2>Borang Permohonan Stok</h2><button class="btn g" onclick="S.view='list';render()">Batal</button></div>
+  <div class="card"><div class="g2"><div><label>Nama Klinik Desa</label><input id="kl"></div><div><label>Tarikh</label><input id="td" type="date" value="${today()}"></div></div>
+  <label>Perihal stok (ubat dipohon)</label>
+  <div class="tw"><table><tr><th>Bil.</th><th>Perihal stok</th><th>Kuantiti dipesan</th></tr>${r}</table></div>
+  <p><button class="btn g" onclick="keepRows();S.rows++;render();restore()">+ Tambah baris</button></p>
+  <div class="sec"><h3>Pemohon</h3><div class="g2"><div><label>Nama</label><input id="pn"></div><div><label>Jawatan</label><input id="pj"></div></div></div>
+  <p><button class="btn" onclick="submitNew()">Hantar permohonan</button></p></div>`;
+}
+let tmp=null;
+function keepRows(){tmp={n:[...document.querySelectorAll('.nm')].map(e=>e.value),q:[...document.querySelectorAll('.q')].map(e=>e.value),kl:val('kl'),pn:val('pn'),pj:val('pj'),td:val('td')}}
+function restore(){if(!tmp)return;document.querySelectorAll('.nm').forEach((e,i)=>e.value=tmp.n[i]||'');document.querySelectorAll('.q').forEach((e,i)=>e.value=tmp.q[i]||'');
+  $('#kl').value=tmp.kl;$('#pn').value=tmp.pn;$('#pj').value=tmp.pj;$('#td').value=tmp.td;tmp=null}
+function submitNew(){
+  const n=[...document.querySelectorAll('.nm')].map(e=>e.value.trim()),q=[...document.querySelectorAll('.q')].map(e=>+e.value||0);
+  const items=n.map((nama,i)=>({nama,qty:q[i],lulus:0,baki:q[i],cat:''})).filter(x=>x.nama&&x.qty>0);
+  if(!items.length||!val('kl')||!val('pn')){alert('Sila isi nama klinik, nama pemohon dan sekurang-kurangnya satu ubat dengan kuantiti.');return}
+  const yr=new Date().getFullYear(),c=S.data.filter(x=>x.no.includes('/'+yr+'/')).length+1;
+  S.data.push({id:'i'+Date.now(),no:`KD/${yr}/${String(c).padStart(3,'0')}`,klinik:val('kl'),tarikh:val('td')||today(),items,
+   pemohon:{nama:val('pn'),jawatan:val('pj'),tarikh:val('td')||today()},status:'baru'});
+  save();S.view='list';render();
+}
+
+function detail(x){
+  const st=x.status,kk=S.role==='kk',kd=S.role==='kd';
+  const editL=kk&&st==='baru';
+  const rows=x.items.map((it,i)=>`<tr><td class="n">${i+1}</td><td>${esc(it.nama)}</td><td>${it.qty}</td>
+   <td>${editL?`<input class="lu" type="number" min="0" max="${it.qty}" value="${it.qty}" style="width:80px">`:(st==='baru'?'–':it.lulus)}</td>
+   <td>${st==='baru'?'–':it.baki}</td>
+   <td>${editL?`<input class="ct">`:esc(it.cat)}</td></tr>`).join('');
+  const sig=(o,lab)=>o?`<div class="sig">${lab}: <b>${esc(o.nama)}</b> · ${esc(o.jawatan)} · ${fd(o.tarikh)}</div>`:'';
+  let act='';
+  if(editL)act=`<div class="sec noprint"><h3>Kelulusan</h3><div class="g2"><div><label>Nama pegawai pelulus</label><input id="an"></div><div><label>Jawatan</label><input id="aj"></div></div>
+   <p><button class="btn" onclick="approve('${x.id}',true)">Luluskan</button> <button class="btn r" onclick="approve('${x.id}',false)">Tidak diluluskan</button></p></div>`;
+  if(kk&&st==='lulus')act=`<div class="sec noprint"><h3>Kemaskini rekod stor</h3><p class="sig">Stok telah dikeluarkan dan direkod di kad petak.</p>
+   <div class="g3"><div><label>No. kad petak</label><input id="kp"></div><div><label>Nama pegawai stor</label><input id="sn"></div><div><label>Jawatan</label><input id="sj"></div></div>
+   <p><button class="btn" onclick="issue('${x.id}')">Rekod stok dikeluarkan</button></p></div>`;
+  if(kd&&st==='keluar')act=`<div class="sec noprint"><h3>Perakuan penerimaan</h3><p class="sig">Disahkan bahawa stok yang diluluskan telah diterima.</p>
+   <div class="g2"><div><label>Nama</label><input id="rn" value="${esc(x.pemohon.nama)}"></div><div><label>Jawatan</label><input id="rj" value="${esc(x.pemohon.jawatan)}"></div></div>
+   <p><button class="btn" onclick="receive('${x.id}')">Sahkan penerimaan</button></p></div>`;
+  return `<div class="bar noprint"><button class="btn g" onclick="S.view='list';render()">← Senarai</button><button class="btn g" onclick="window.print()">Cetak borang</button></div>
+  <div class="card"><div class="pt"><b>BORANG PERMOHONAN STOK</b><br>(Tatacara Pengurusan Stor 143)</div>
+  <div class="bar"><div><h2>${esc(x.no)}</h2><span class="sig">${esc(x.klinik)} · ${fd(x.tarikh)}</span></div><span class="tag ${ST[st][1]}">${ST[st][0]}</span></div>
+  <div class="tw"><table><tr><th rowspan="2">Bil.</th><th rowspan="2">Perihal stok</th><th rowspan="2">Kuantiti dipesan</th><th colspan="2">Pegawai pelulus</th><th rowspan="2">Catatan</th></tr>
+  <tr><th>Kuantiti diluluskan</th><th>Baki kuantiti dipesan</th></tr>${rows}</table></div>
+  <div class="sec"><h3>Pemohon</h3>${sig(x.pemohon,'Ditandatangani')}</div>
+  ${x.lulus?`<div class="sec"><h3>Kelulusan: ${x.lulus.ok?'Permohonan diluluskan':'Permohonan tidak diluluskan'}</h3>${sig(x.lulus,'Pegawai pelulus')}</div>`:''}
+  ${x.stor?`<div class="sec"><h3>Kemaskini rekod</h3><div class="sig">Stok telah dikeluarkan dan direkod di kad petak No. <b>${esc(x.stor.kad)}</b></div>${sig(x.stor,'Pegawai stor')}</div>`:''}
+  ${x.terima?`<div class="sec"><h3>Perakuan penerimaan</h3><div class="sig">Stok yang diluluskan telah diterima.</div>${sig(x.terima,'Pemohon')}</div>`:''}
+  ${act}</div>`;
+}
+const get=id=>S.data.find(x=>x.id===id);
+function approve(id,ok){
+  if(!val('an')){alert('Sila isi nama pegawai pelulus.');return}
+  const x=get(id),lu=[...document.querySelectorAll('.lu')],ct=[...document.querySelectorAll('.ct')];
+  x.items.forEach((it,i)=>{it.lulus=ok?Math.min(it.qty,Math.max(0,+lu[i].value||0)):0;it.baki=it.qty-it.lulus;it.cat=ct[i].value.trim()});
+  x.lulus={ok,nama:val('an'),jawatan:val('aj'),tarikh:today()};x.status=ok?'lulus':'tolak';save();render();
+}
+function issue(id){
+  if(!val('kp')||!val('sn')){alert('Sila isi No. kad petak dan nama pegawai stor.');return}
+  const x=get(id);x.stor={kad:val('kp'),nama:val('sn'),jawatan:val('sj'),tarikh:today()};x.status='keluar';save();render();
+}
+function receive(id){
+  if(!val('rn')){alert('Sila isi nama penerima.');return}
+  const x=get(id);x.terima={nama:val('rn'),jawatan:val('rj'),tarikh:today()};x.status='selesai';save();render();
+}
+render();
+</script>
+</body>
+</html>
